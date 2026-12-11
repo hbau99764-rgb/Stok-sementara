@@ -1,1 +1,35 @@
+name: Build APK Catat Stok
 
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Keluarkan zip proyek
+        run: |
+          ZIP=$(find . -maxdepth 2 -name "*.zip" | head -1)
+          echo "Zip ditemukan: $ZIP"
+          mkdir -p proyek
+          unzip -q "$ZIP" -d proyek
+          PUBSPEC=$(find proyek -name pubspec.yaml | head -1)
+          echo "PROJECT_DIR=$(dirname $PUBSPEC)" >> $GITHUB_ENV
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Build APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - name: Unggah APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: catat-stok-apk
+          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
